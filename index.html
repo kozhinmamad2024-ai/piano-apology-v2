@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Piano Apology</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --accent: #f59e0b;
+      --white-key: #f8fafc;
+      --black-key: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 20%, #1d2438, var(--bg) 70%);
+      color: #f9fafb;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 14px;
+      overflow: hidden;
+    }
+    .video-frame {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      aspect-ratio: 16 / 10;
+      min-height: 430px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #121726 0%, #090c14 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 20px 16px;
+      cursor: pointer;
+    }
+    .badge {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fde68a;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+    .stage {
+      text-align: center;
+      padding: 0 14px;
+      z-index: 2;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: clamp(1.25rem, 3.6vw, 2.1rem);
+      font-weight: 700;
+      line-height: 1.45;
+      text-shadow: 0 6px 24px rgba(0,0,0,0.75);
+      transition: opacity 280ms ease, transform 280ms ease;
+    }
+    .subtitle.fade {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    .time-label {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.6);
+      font-variant-numeric: tabular-nums;
+    }
+    .piano-stage {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 14px;
+      background: rgba(0,0,0,0.45);
+      padding: 10px 10px 0;
+      border: 1px solid rgba(255,255,255,0.08);
+      pointer-events: none;
+    }
+    .piano {
+      position: relative;
+      display: flex;
+      width: 100%;
+      max-width: 620px;
+      height: 155px;
+      margin: 0 auto;
+    }
+    .key {
+      position: relative;
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-bottom: 5px solid #94a3b8;
+      border-radius: 0 0 9px 9px;
+      background: var(--white-key);
+      transition: transform 90ms ease, background 120ms ease, box-shadow 120ms ease;
+    }
+    .key.black {
+      flex: 0 0 7.2%;
+      height: 96px;
+      margin: 0 -3.6%;
+      z-index: 2;
+      background: var(--black-key);
+      border-color: #020617;
+      border-bottom: 5px solid #000;
+      border-radius: 0 0 7px 7px;
+    }
+    .key.active {
+      background: var(--accent);
+      border-bottom-width: 2px;
+      transform: translateY(3px);
+      box-shadow: 0 0 24px rgba(245,158,11,0.75);
+    }
+    .progress-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255,255,255,0.12);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      transition: width 80ms linear;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(7, 9, 14, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 10;
+      transition: opacity 260ms ease;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .play-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 2rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 14px 40px rgba(245,158,11,0.45);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="frame" class="video-frame" title="دەست بنێ بۆ وەستان یان پەخش">
+    <div class="badge"><span class="dot"></span><span>PIANO APOLOGY • VIDEO</span></div>
+
+    <div class="stage">
+      <p id="subtitle" class="subtitle">ببورە...</p>
+      <div id="timeLabel" class="time-label">00:00 / 00:10</div>
+    </div>
+
+    <div class="piano-stage">
+      <div id="piano" class="piano" aria-hidden="true"></div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <button id="bigPlay" class="play-circle" type="button" aria-label="پەخش">▶</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+  </div>
+
+  <script>
+    const NOTES = [
+      ['C4', 261.63, false], ['D4', 293.66, false], ['E4', 329.63, false],
+      ['F4', 349.23, false], ['G4', 392.00, false], ['A4', 440.00, false],
+      ['B4', 493.88, false], ['C5', 523.25, false]
+    ];
+    const BLACK_AFTER = {
+      C4: ['C#4', 277.18], D4: ['D#4', 311.13],
+      F4: ['F#4', 369.99], G4: ['G#4', 415.30], A4: ['A#4', 466.16]
+    };
+
+    const TIMELINE = [
+      { at: 0,    note: 'E4', text: 'ببورە ئەگەر ڕۆژێک دڵتەنگم کردبیت...' },
+      { at: 1800, note: 'D4', text: 'هەرگیز مەبەستم نەبووە ئازارت بدەم.' },
+      { at: 3600, note: 'C4', text: 'ئەم نۆتانە تەنها بۆ داوای لێبوردنن.' },
+      { at: 5600, note: 'G4', text: 'هیوادارم زەردەخەنەکەت بگەڕێتەوە.' },
+      { at: 7600, note: 'E4', text: 'دووبارە ببورە ♡' }
+    ];
+    const DURATION = 10000;
+
+    const pianoEl = document.getElementById('piano');
+    const subtitleEl = document.getElementById('subtitle');
+    const timeLabelEl = document.getElementById('timeLabel');
+    const progressEl = document.getElementById('progressBar');
+    const overlayEl = document.getElementById('overlay');
+    const keyMap = {};
+
+    NOTES.forEach(([name, freq]) => {
+      const k = document.createElement('div');
+      k.className = 'key';
+      pianoEl.appendChild(k);
+      keyMap[name] = { el: k, freq };
+
+      if (BLACK_AFTER[name]) {
+        const [bName, bFreq] = BLACK_AFTER[name];
+        const bk = document.createElement('div');
+        bk.className = 'key black';
+        pianoEl.appendChild(bk);
+        keyMap[bName] = { el: bk, freq: bFreq };
+      }
+    });
+
+    let audioCtx = null;
+    let rafId = null;
+    let startTime = 0;
+    let firedIndex = -1;
+    let isPlaying = false;
+
+    function fmt(ms) {
+      const sec = Math.min(Math.floor(ms / 1000), Math.floor(DURATION / 1000));
+      const total = Math.floor(DURATION / 1000);
+      return `00:${String(sec).padStart(2, '0')} / 00:${String(total).padStart(2, '0')}`;
+    }
+
+    function playNote(note) {
+      const item = keyMap[note];
+      if (!item) return;
+
+      item.el.classList.add('active');
+      setTimeout(() => item.el.classList.remove('active'), 480);
+
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(item.freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.2, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.95);
+    }
+
+    function setSubtitle(text) {
+      subtitleEl.classList.add('fade');
+      setTimeout(() => {
+        subtitleEl.textContent = text;
+        subtitleEl.classList.remove('fade');
+      }, 150);
+    }
+
+    function tick(now) {
+      if (!isPlaying) return;
+      let elapsed = now - startTime;
+
+      if (elapsed >= DURATION) {
+        startTime = now;
+        elapsed = 0;
+        firedIndex = -1;
+      }
+
+      for (let i = firedIndex + 1; i < TIMELINE.length; i++) {
+        if (elapsed >= TIMELINE[i].at) {
+          firedIndex = i;
+          setSubtitle(TIMELINE[i].text);
+          playNote(TIMELINE[i].note);
+        }
+      }
+
+      progressEl.style.width = `${(elapsed / DURATION) * 100}%`;
+      timeLabelEl.textContent = fmt(elapsed);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startVideo() {
+      overlayEl.classList.add('hidden');
+      isPlaying = true;
+      firedIndex = -1;
+      startTime = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function pauseVideo() {
+      isPlaying = false;
+      cancelAnimationFrame(rafId);
+      overlayEl.classList.remove('hidden');
+    }
+
+    document.getElementById('bigPlay').addEventListener('click', (e) => {
+      e.stopPropagation();
+      startVideo();
+    });
+
+    document.getElementById('frame').addEventListener('click', () => {
+      if (isPlaying) pauseVideo();
+      else startVideo();
+    });
+  </script>
+</body>
+</html>
